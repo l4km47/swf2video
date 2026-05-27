@@ -17,6 +17,7 @@
             --danger-hover: #dc2626;
             --success: #10b981;
             --border: #334155;
+            --sidebar-width: 250px;
         }
 
         body {
@@ -26,60 +27,98 @@
             margin: 0;
             padding: 0;
             display: flex;
-            flex-direction: column;
             height: 100vh;
+            overflow: hidden;
         }
 
-        /* Navbar */
-        .navbar {
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
             background-color: var(--bg-card);
-            border-bottom: 1px solid var(--border);
-            padding: 1rem 2rem;
+            border-right: 1px solid var(--border);
             display: flex;
-            justify-content: space-between;
-            align-items: center;
+            flex-direction: column;
+            padding: 1.5rem 0;
         }
-        .navbar-brand {
+        .sidebar-brand {
             font-weight: 700;
             font-size: 1.25rem;
             color: var(--accent);
+            padding: 0 1.5rem 1.5rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 1rem;
         }
-        .workspace-selector {
+        .sidebar-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 600;
+            padding: 0 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .workspace-list {
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+        .workspace-item {
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: all 0.2s;
+            font-size: 0.9rem;
             display: flex;
             align-items: center;
             gap: 10px;
         }
-        .workspace-selector input {
-            background: var(--bg-dark);
-            border: 1px solid var(--border);
-            color: white;
-            padding: 0.5rem 1rem;
-            border-radius: 6px;
-            font-size: 0.9rem;
+        .workspace-item:hover {
+            background-color: #334155;
+            color: var(--text-main);
         }
-        .workspace-selector button {
-            background: var(--border);
-            border: none;
-            color: white;
-            padding: 0.5rem 1rem;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: background 0.2s;
+        .workspace-item.active {
+            background-color: rgba(59, 130, 246, 0.1);
+            color: var(--accent);
+            border-left: 3px solid var(--accent);
         }
-        .workspace-selector button:hover {
-            background: #475569;
+        
+        .sidebar-footer {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border);
         }
 
-        /* Main Container */
+        /* Main View */
+        .main-view {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .top-navbar {
+            height: 60px;
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 2rem;
+            justify-content: space-between;
+        }
+        .current-ws-badge {
+            background: rgba(59, 130, 246, 0.2);
+            color: var(--accent);
+            padding: 0.25rem 0.75rem;
+            border-radius: 99px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        /* Content Container */
         .container {
-            max-width: 1200px;
-            margin: 2rem auto;
-            padding: 0 1rem;
+            padding: 2rem;
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 2rem;
             flex-grow: 1;
-            overflow: hidden;
+            overflow-y: auto;
         }
 
         .card {
@@ -87,7 +126,7 @@
             border: 1px solid var(--border);
             border-radius: 12px;
             padding: 2rem;
-            overflow-y: auto;
+            height: fit-content;
         }
 
         h2 { margin-top: 0; font-size: 1.25rem; }
@@ -104,7 +143,7 @@
         }
         .form-group input[type="file"],
         .form-group input[type="number"],
-        .form-group input[type="text"] {
+        .form-group select {
             width: 100%;
             padding: 0.75rem;
             background: var(--bg-dark);
@@ -165,6 +204,16 @@
             max-height: 300px;
             object-fit: contain;
         }
+        .estimates-box {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--success);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            font-size: 0.85rem;
+            color: var(--text-main);
+        }
+        .estimates-box strong { color: var(--success); }
 
         /* Progress & Logs */
         .progress-wrapper { display: none; }
@@ -188,7 +237,6 @@
             transition: width 0.3s;
         }
         
-        /* Thread Progress */
         #threads-container {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -236,99 +284,145 @@
 </head>
 <body>
 
-    <div class="navbar">
-        <div class="navbar-brand">SWF2Video Pro</div>
-        <div class="workspace-selector">
-            <label>Workspace:</label>
-            <input type="text" id="workspace-name" value="default">
-            <button onclick="loadWorkspace()">Load</button>
+    <!-- Left Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-brand">SWF2Video Pro</div>
+        <div class="sidebar-title">Workspaces</div>
+        <div class="workspace-list" id="workspace-list">
+            <!-- Dynamically populated -->
+        </div>
+        <div class="sidebar-footer">
+            <button class="btn" style="padding: 0.5rem; font-size: 0.85rem;" onclick="newWorkspace()">+ New Project</button>
         </div>
     </div>
 
-    <div class="container">
-        <!-- Left Column: Config -->
-        <div class="card" id="config-card">
-            <h2>Job Configuration</h2>
-            <form id="upload-form">
-                <div class="form-group">
-                    <label>SWF File</label>
-                    <input type="file" id="swf" accept=".swf">
-                </div>
-                <div class="form-group">
-                    <label>MP3 Audio</label>
-                    <input type="file" id="mp3" accept=".mp3">
-                </div>
-                
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+    <!-- Main View -->
+    <div class="main-view">
+        <div class="top-navbar">
+            <div style="font-weight:500;">Dashboard</div>
+            <div class="current-ws-badge" id="current-ws-badge">No workspace loaded</div>
+        </div>
+
+        <div class="container">
+            <!-- Left Column: Config -->
+            <div class="card" id="config-card">
+                <h2>Job Configuration</h2>
+                <form id="upload-form">
                     <div class="form-group">
-                        <label>Scale Factor</label>
-                        <input type="number" id="scale" value="4" step="0.1" min="0.1">
+                        <label>SWF File (Triggers Auto-naming)</label>
+                        <input type="file" id="swf" accept=".swf">
                     </div>
                     <div class="form-group">
-                        <label>Threads (Parallel Workers)</label>
-                        <input type="number" id="threads" value="6" min="1" max="16">
+                        <label>MP3 Audio</label>
+                        <input type="file" id="mp3" accept=".mp3">
                     </div>
-                </div>
-
-                <div class="toggles">
-                    <label class="toggle-label">
-                        <input type="checkbox" id="auto-create" checked> Auto-Create Video
-                    </label>
-                    <label class="toggle-label">
-                        <input type="checkbox" id="vmix-export"> Export for vMix (H.264)
-                    </label>
-                </div>
-
-                <button type="button" class="btn" id="btn-preview" onclick="loadPreview()">Load Preview</button>
-
-                <div id="preview-section" style="display:none;">
-                    <h3>Preview (Frame 100)</h3>
-                    <div class="preview-box">
-                        <img id="preview-img" alt="Preview Image" src="">
-                    </div>
-                    <audio id="preview-audio" controls style="width:100%; margin-bottom: 1rem;"></audio>
                     
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
                         <div class="form-group">
-                            <label>Start Frame</label>
-                            <input type="number" id="start-frame" value="0" min="0">
+                            <label>Scale Factor</label>
+                            <input type="number" id="scale" value="4" step="0.1" min="0.1">
                         </div>
                         <div class="form-group">
-                            <label>End Frame (Max)</label>
-                            <input type="number" id="end-frame" value="" min="0">
+                            <label>Target FPS</label>
+                            <input type="number" id="fps" value="15" min="1" max="120">
                         </div>
                     </div>
-                    
-                    <button type="button" class="btn btn-success" id="btn-start" onclick="startProcess()">Start Processing</button>
-                </div>
-            </form>
-        </div>
 
-        <!-- Right Column: Progress -->
-        <div class="card">
-            <h2>Live Status</h2>
-            <div id="status-idle" style="color: var(--text-muted); text-align: center; padding: 2rem 0;">
-                No active job in this workspace.
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div class="form-group">
+                            <label>Threads (Parallel Workers)</label>
+                            <input type="number" id="threads" value="6" min="1" max="16">
+                        </div>
+                        <div class="form-group">
+                            <label>Video Codec</label>
+                            <select id="codec">
+                                <option value="libx265">H.265 (HEVC - High Compression)</option>
+                                <option value="libx264">H.264 (Standard - vMix Compatible)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr; gap: 1rem;">
+                        <div class="form-group">
+                            <label>Format / Extension</label>
+                            <select id="format">
+                                <option value=".mp4">.mp4</option>
+                                <option value=".mkv">.mkv</option>
+                                <option value=".mov">.mov</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="toggles">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="auto-create" checked> Auto-Create Video
+                        </label>
+                    </div>
+
+                    <button type="button" class="btn" id="btn-preview" onclick="loadPreview()">Upload & Analyze</button>
+
+                    <div id="preview-section" style="display:none;">
+                        <h3>Analysis & Preview (Frame 100)</h3>
+                        
+                        <div class="estimates-box" id="estimates-box">
+                            <!-- Populated dynamically -->
+                        </div>
+
+                        <div class="preview-box">
+                            <img id="preview-img" alt="Preview Image" src="">
+                        </div>
+                        <audio id="preview-audio" controls style="width:100%; margin-bottom: 1rem;"></audio>
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div class="form-group">
+                                <label>Start Frame</label>
+                                <input type="number" id="start-frame" value="0" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label>End Frame (Max)</label>
+                                <input type="number" id="end-frame" value="" min="0">
+                            </div>
+                        </div>
+                        
+                        <button type="button" class="btn btn-success" id="btn-start" onclick="startProcess()">Start Processing</button>
+                    </div>
+                </form>
             </div>
 
-            <div class="progress-wrapper" id="progress-wrapper">
-                <div class="progress-header">
-                    <div id="status-text" style="font-weight: 600;">Extracting...</div>
-                    <div style="display: flex; gap: 10px;">
-                        <button class="btn btn-success" id="btn-resume" style="display:none; padding: 0.4rem 1rem;" onclick="resumeProcess()">Create Video</button>
-                        <button class="btn btn-danger" id="btn-cancel" style="padding: 0.4rem 1rem;" onclick="cancelProcess()">Cancel Job</button>
-                        <button class="btn" id="btn-download" style="display:none; padding: 0.4rem 1rem;" onclick="downloadVideo()">Download</button>
+            <!-- Right Column: Progress & Files -->
+            <div style="display: flex; flex-direction: column; gap: 2rem;">
+                <div class="card">
+                    <h2>Live Status</h2>
+                    <div id="status-idle" style="color: var(--text-muted); text-align: center; padding: 2rem 0;">
+                        No active job. Load a workspace or start a new project.
+                    </div>
+
+                    <div class="progress-wrapper" id="progress-wrapper">
+                        <div class="progress-header">
+                            <div id="status-text" style="font-weight: 600;">Extracting...</div>
+                            <div style="display: flex; gap: 10px;">
+                                <button class="btn btn-success" id="btn-resume" style="display:none; padding: 0.4rem 1rem;" onclick="resumeProcess()">Create Video</button>
+                                <button class="btn btn-danger" id="btn-cancel" style="padding: 0.4rem 1rem;" onclick="cancelProcess()">Cancel</button>
+                            </div>
+                        </div>
+                        
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" id="progress-bar"></div>
+                        </div>
+
+                        <div id="threads-container"></div>
+
+                        <h3 style="font-size: 1rem; margin-top: 1rem;">Terminal Log</h3>
+                        <div class="log-console" id="log-console"></div>
                     </div>
                 </div>
-                
-                <div class="progress-bar-bg">
-                    <div class="progress-bar-fill" id="progress-bar"></div>
+
+                <div class="card" id="files-card" style="display:none;">
+                    <h2>Downloads</h2>
+                    <div id="files-list" style="display: flex; flex-direction: column; gap: 10px; margin-top: 1rem;">
+                        <!-- Files populated here -->
+                    </div>
                 </div>
-
-                <div id="threads-container"></div>
-
-                <h3 style="font-size: 1rem; margin-top: 1rem;">Terminal Log</h3>
-                <div class="log-console" id="log-console"></div>
             </div>
         </div>
     </div>
@@ -336,37 +430,108 @@
     <script>
         let pollInterval;
         let previewDebounce;
+        let currentWorkspace = "";
 
-        // Auto reload preview on scale change
-        document.getElementById('scale').addEventListener('input', () => {
+        // Auto reload preview on scale or config change
+        document.getElementById('scale').addEventListener('input', debouncePreview);
+        document.getElementById('fps').addEventListener('input', debouncePreview);
+        document.getElementById('start-frame').addEventListener('input', debouncePreview);
+        document.getElementById('end-frame').addEventListener('input', debouncePreview);
+        document.getElementById('codec').addEventListener('change', loadPreview);
+        document.getElementById('format').addEventListener('change', loadPreview);
+
+        function debouncePreview() {
             if (document.getElementById('preview-section').style.display !== 'none') {
                 clearTimeout(previewDebounce);
                 previewDebounce = setTimeout(() => {
                     loadPreview();
                 }, 500);
             }
-        });
-
-        function getWorkspace() {
-            return document.getElementById('workspace-name').value.trim() || 'default';
         }
 
-        function loadWorkspace() {
-            // Trigger a manual poll to see if a job is running in this workspace
-            checkProgress();
+        async function fetchWorkspaces() {
+            try {
+                const res = await fetch('/workspaces');
+                const data = await res.json();
+                const list = document.getElementById('workspace-list');
+                list.innerHTML = "";
+                data.workspaces.forEach(ws => {
+                    const el = document.createElement('div');
+                    el.className = `workspace-item ${ws === currentWorkspace ? 'active' : ''}`;
+                    el.innerText = ws;
+                    el.onclick = () => loadWorkspace(ws);
+                    list.appendChild(el);
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        function newWorkspace() {
+            currentWorkspace = "";
+            document.getElementById('current-ws-badge').innerText = "New Project (Unsaved)";
+            document.getElementById('preview-section').style.display = 'none';
+            document.getElementById('swf').value = "";
+            document.getElementById('mp3').value = "";
+            clearInterval(pollInterval);
+            document.getElementById('status-idle').style.display = 'block';
+            document.getElementById('progress-wrapper').style.display = 'none';
+            fetchWorkspaces();
+        }
+
+        async function fetchWorkspaceFiles() {
+            if (!currentWorkspace) return;
+            try {
+                const res = await fetch(`/workspace_files?workspace=${currentWorkspace}`);
+                const data = await res.json();
+                
+                const card = document.getElementById('files-card');
+                const list = document.getElementById('files-list');
+                list.innerHTML = "";
+                
+                if (data.files && data.files.length > 0) {
+                    card.style.display = 'block';
+                    data.files.forEach(f => {
+                        const row = document.createElement('div');
+                        row.style = "display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: var(--bg-dark); border-radius: 6px; border: 1px solid var(--border);";
+                        
+                        const nameSpan = document.createElement('span');
+                        nameSpan.style = f.type === 'main' ? 'font-weight: bold; color: var(--success);' : 'color: var(--text-muted); font-size: 0.9rem;';
+                        nameSpan.innerText = f.name;
+                        
+                        const dlBtn = document.createElement('button');
+                        dlBtn.className = "btn";
+                        dlBtn.style = "width: auto; padding: 0.4rem 1rem; font-size: 0.85rem;";
+                        dlBtn.innerText = "Download";
+                        dlBtn.onclick = () => {
+                            window.location.href = `/download?workspace=${currentWorkspace}&file=${encodeURIComponent(f.name)}`;
+                        };
+                        
+                        row.appendChild(nameSpan);
+                        row.appendChild(dlBtn);
+                        list.appendChild(row);
+                    });
+                } else {
+                    card.style.display = 'none';
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadWorkspace(ws) {
+            currentWorkspace = ws;
+            document.getElementById('current-ws-badge').innerText = ws;
+            fetchWorkspaces(); // refresh active class
+            checkProgress(); // Poll state
+            fetchWorkspaceFiles();
         }
 
         async function loadPreview() {
             const swf = document.getElementById('swf').files[0];
             const mp3 = document.getElementById('mp3').files[0];
             const scale = document.getElementById('scale').value;
-            const ws = getWorkspace();
+            const fps = document.getElementById('fps').value;
 
-            if (!swf && !document.getElementById('preview-img').src) {
-                alert("Please select SWF file."); return;
-            }
-            if (!mp3 && !document.getElementById('preview-audio').src) {
-                alert("Please select MP3 file."); return;
+            // If we don't have files and we are not in an active workspace, fail.
+            if (!currentWorkspace && (!swf || !mp3)) {
+                alert("Please select both SWF and MP3 files for a new project."); return;
             }
 
             const btn = document.getElementById('btn-preview');
@@ -377,13 +542,25 @@
             if(swf) formData.append('swf', swf);
             if(mp3) formData.append('mp3', mp3);
             formData.append('scale', scale);
-            formData.append('workspace', ws);
+            formData.append('fps', fps);
+            formData.append('codec', document.getElementById('codec').value);
+            formData.append('format', document.getElementById('format').value);
+            formData.append('start_frame', document.getElementById('start-frame').value);
+            formData.append('end_frame', document.getElementById('end-frame').value);
+            if(currentWorkspace) formData.append('workspace', currentWorkspace);
 
             try {
                 const res = await fetch('/analyze', { method: 'POST', body: formData });
                 const data = await res.json();
                 
                 if (data.error) throw new Error(data.error);
+
+                // Update active workspace if it was auto-named
+                if (data.workspace && data.workspace !== currentWorkspace) {
+                    currentWorkspace = data.workspace;
+                    document.getElementById('current-ws-badge').innerText = currentWorkspace;
+                    fetchWorkspaces();
+                }
 
                 document.getElementById('preview-section').style.display = 'block';
                 document.getElementById('preview-img').src = data.preview_url;
@@ -392,12 +569,21 @@
                 if(!document.getElementById('end-frame').value) {
                     document.getElementById('end-frame').value = data.max_frames;
                 }
+
+                // Show estimates
+                if (data.estimates && data.estimates.png_space) {
+                    document.getElementById('estimates-box').innerHTML = `
+                        <div style="margin-bottom: 0.5rem; color: var(--text-muted); font-size: 0.8rem;">${data.estimates.details}</div>
+                        Estimated Temporary Disk Space Required (Raw PNGs): <strong>~${data.estimates.png_space}</strong><br>
+                        Estimated Target Video File Size: <strong>~${data.estimates.target_video}</strong>
+                    `;
+                }
             } catch (err) {
                 alert(err.message);
             }
             
             btn.disabled = false;
-            btn.innerText = "Reload Preview";
+            btn.innerText = "Re-Analyze Settings";
         }
 
         async function startProcess() {
@@ -412,8 +598,10 @@
             formData.append('start_frame', document.getElementById('start-frame').value);
             formData.append('end_frame', document.getElementById('end-frame').value);
             formData.append('auto_create', document.getElementById('auto-create').checked);
-            formData.append('vmix_export', document.getElementById('vmix-export').checked);
-            formData.append('workspace', getWorkspace());
+            formData.append('codec', document.getElementById('codec').value);
+            formData.append('format', document.getElementById('format').value);
+            formData.append('fps', document.getElementById('fps').value);
+            if(currentWorkspace) formData.append('workspace', currentWorkspace);
 
             const btn = document.getElementById('btn-start');
             btn.disabled = true;
@@ -422,6 +610,12 @@
                 const res = await fetch('/upload_and_start', { method: 'POST', body: formData });
                 const data = await res.json();
                 if (data.error) throw new Error(data.error);
+                
+                if (data.workspace && data.workspace !== currentWorkspace) {
+                    currentWorkspace = data.workspace;
+                    document.getElementById('current-ws-badge').innerText = currentWorkspace;
+                    fetchWorkspaces();
+                }
                 
                 checkProgress(); // Start polling immediately
             } catch (err) {
@@ -432,7 +626,7 @@
 
         async function resumeProcess() {
             const formData = new FormData();
-            formData.append('workspace', getWorkspace());
+            formData.append('workspace', currentWorkspace);
             await fetch('/resume_creation', { method: 'POST', body: formData });
             checkProgress();
         }
@@ -440,17 +634,17 @@
         async function cancelProcess() {
             if(!confirm("Are you sure you want to cancel the active job?")) return;
             const formData = new FormData();
-            formData.append('workspace', getWorkspace());
+            formData.append('workspace', currentWorkspace);
             await fetch('/cancel', { method: 'POST', body: formData });
         }
 
-        function downloadVideo() {
-            window.location.href = `/download?workspace=${getWorkspace()}`;
-        }
+        // function downloadVideo() has been removed since downloads are now in the file list
 
         async function checkProgress() {
+            if (!currentWorkspace) return;
+
             try {
-                const res = await fetch(`/progress?workspace=${getWorkspace()}`);
+                const res = await fetch(`/progress?workspace=${currentWorkspace}`);
                 const data = await res.json();
 
                 if (data.status === "idle" || !data.status) {
@@ -458,6 +652,8 @@
                     document.getElementById('progress-wrapper').style.display = 'none';
                     document.getElementById('btn-start').disabled = false;
                     clearInterval(pollInterval);
+                    pollInterval = null;
+                    fetchWorkspaceFiles(); // Check if files exist even when idle
                     return;
                 }
 
@@ -469,12 +665,11 @@
                 document.getElementById('btn-start').disabled = (data.status !== "done" && data.status !== "error" && data.status !== "paused");
 
                 // Update text & global bar
-                document.getElementById('status-text').innerText = `${data.message} (${data.percentage}%)`;
+                document.getElementById('status-text').innerText = `${data.message}`;
                 document.getElementById('progress-bar').style.width = `${data.percentage}%`;
 
                 // Handle Buttons
                 document.getElementById('btn-cancel').style.display = (data.status === "done" || data.status === "error") ? 'none' : 'block';
-                document.getElementById('btn-download').style.display = (data.status === "done") ? 'block' : 'none';
                 document.getElementById('btn-resume').style.display = (data.status === "paused") ? 'block' : 'none';
 
                 // Render Thread Progress Bars
@@ -507,6 +702,8 @@
                 // Stop polling if done or error or paused
                 if (data.status === "done" || data.status === "error" || data.status === "paused") {
                     clearInterval(pollInterval);
+                    pollInterval = null;
+                    fetchWorkspaceFiles(); // Refresh files when job finishes
                 } else if (!pollInterval) {
                     pollInterval = setInterval(checkProgress, 1000);
                 }
@@ -516,8 +713,8 @@
             }
         }
 
-        // Run once on load to catch persistent jobs
-        window.onload = checkProgress;
+        // Run once on load
+        window.onload = fetchWorkspaces;
     </script>
 </body>
 </html>

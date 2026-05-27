@@ -14,7 +14,7 @@ fi
 
 # Check for ffmpeg, download if missing
 if ! command -v ffmpeg &> /dev/null && [ ! -f "tools/ffmpeg" ]; then
-    echo "▶ FFmpeg not found. Downloading static build..."
+    echo "FFmpeg not found. Downloading static build..."
     wget -qO ffmpeg.tar.xz "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz"
     tar -xf ffmpeg.tar.xz
     mv ffmpeg-*-amd64-static/ffmpeg tools/ffmpeg
@@ -32,11 +32,11 @@ if [ -f "tools/ffmpeg" ]; then
 fi
 
 # Setup python environment
-echo "▶ Setting up Python environment..."
+echo "Setting up Python environment..."
 export PATH="$HOME/.local/bin:$PATH"
 python3 -m pip install -q --user Flask --break-system-packages
 
-echo "▶ Starting Web Dashboard..."
+echo "Starting Web Dashboard..."
 export FLASK_APP=app/main.py
 export FLASK_ENV=development
 python3 -m flask run --host=0.0.0.0 --port=5000
