@@ -43,6 +43,14 @@ python3 tools/extract_swf.py path/to/your_animation.exe -o extracted_swfs/
 ```
 The script will scan the binary, extract the `.swf` file(s), and save them to the output directory. You can then upload these extracted files directly into the web dashboard!
 
+## Extracting Audio from SWF Files
+If your SWF file contains an embedded audio track (like an MP3), you can extract it automatically using the bundled wrapper for JPEXS Free Flash Decompiler (FFDec):
+
+```bash
+python3 tools/extract_audio.py path/to/your_animation.swf -o extracted_audio/
+```
+The script will save all embedded audio tracks to the output directory. You can then select the correct audio file when starting a new workspace in the dashboard.
+
 ## Architecture
 - **app/main.py**: The Flask backend that manages workspaces, calculates estimations, and spawns parallel worker threads.
 - **app/templates/index.html**: The modern, responsive UI.
